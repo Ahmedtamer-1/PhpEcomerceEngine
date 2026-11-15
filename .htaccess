@@ -24,7 +24,7 @@ RewriteRule ^product-feed\.php$ api/product-feed.php [L]
 RewriteRule ^shipping-returns\.php$ shipping.php [R=301,L]
 
 # Block access to sensitive files
-<FilesMatch "(\.(sql|log|env|bak|sh|git|gitignore|md|zip)|^\.env.*)$">
+<FilesMatch "(\.(sql|log|env|bak|sh|ps1|cmd|bat|git|gitignore|md|zip)|^\.env.*)$">
 Require all denied
 </FilesMatch>
 
