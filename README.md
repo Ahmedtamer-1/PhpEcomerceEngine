@@ -13,7 +13,7 @@ A fast, framework-free e-commerce storefront for the Egyptian market, built in p
 - **Payments**: Paymob (card), InstaPay (manual transfer) and cash on delivery.
 - **Admin panel**: orders, products and variants, media library (images and video), page builder, themes, shipping zones, users and roles, analytics, activity log and a Security Events dashboard.
 - **Integrations**: Google sign-in, Meta Pixel + Conversions API, transactional email (PHPMailer or Resend).
-- **No framework, no Composer**: every storefront page is a plain PHP file served directly by Apache.
+- **No framework, no Composer**: every storefront page is a plain PHP file served directly by Apache
 
 ## Tech stack
 
