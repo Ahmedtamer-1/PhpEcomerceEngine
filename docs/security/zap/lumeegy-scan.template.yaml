@@ -1,0 +1,99 @@
+# LUMEEGY: ZAP Automation Framework plan (template).
+# Repeats the 13 Nov baseline scan: same context, same excludes, logged in as the test admin,
+# Spider -> AJAX Spider -> passive wait -> Active Scan -> report.
+# LOCAL TEST COPY ONLY (http://localhost:8090).
+#
+# Don't load this file directly: run docs/security/zap/run-zap-plan.ps1. It fills in the
+# __PLACEHOLDERS__ (test admin from database/seed-security-test.sql, durations, report name)
+# and writes the ready plan to docs/local/zap-plan.yaml (git-ignored).
+
+env:
+  contexts:
+    - name: "LUMEEGY"
+      urls:
+        - "http://localhost:8090/"
+      includePaths:
+        - "http://localhost:8090.*"
+      excludePaths:
+        - "http://localhost:8090/account\\.php\\?action=logout.*"   # stay logged in
+        - "http://localhost:8090/api/paymob_callback\\.php.*"       # payment webhook
+        - "http://localhost:8090/api/track\\.php.*"                 # analytics beacon
+        - "http://localhost:8090/api/pv\\.php.*"                    # analytics beacon
+        - "http://localhost:8090/google-callback\\.php.*"           # Google OAuth callback
+        - "http://localhost:8090/admin/users\\.php.*"               # roles and user deletes
+        - ".*action=delete.*"                                       # never delete seed data
+      authentication:
+        method: "browser"
+        parameters:
+          loginPageUrl: "http://localhost:8090/admin/login.php"
+          loginPageWait: 5
+          browserId: "edge-headless"
+        verification:
+          method: "poll"
+          pollUrl: "http://localhost:8090/admin/index.php"
+          pollFrequency: 60
+          pollUnits: "requests"
+          loggedInRegex: "action=logout"      # every admin page links to logout
+          loggedOutRegex: "admin-login-box"   # the login form
+      sessionManagement:
+        method: "autodetect"
+      users:
+        - name: "admin"
+          credentials:
+            username: "__ADMIN_EMAIL__"
+            password: "__ADMIN_PASSWORD__"
+  parameters:
+    failOnError: false
+    failOnWarning: false
+    progressToStdout: true
+
+jobs:
+  - type: passiveScan-config
+    parameters:
+      scanOnlyInScope: true
+      maxAlertsPerRule: 10
+
+  - type: spider
+    name: "Spider (logged in as admin)"
+    parameters:
+      context: "LUMEEGY"
+      user: "admin"
+      url: "http://localhost:8090/"
+      maxDuration: __SPIDER_MIN__
+      logoutAvoidance: true   # don't follow the Logout link (it ends the admin session)
+
+  - type: spiderAjax
+    name: "AJAX Spider (Edge)"
+    parameters:
+      context: "LUMEEGY"
+      user: "admin"
+      url: "http://localhost:8090/"
+      browserId: "__AJAX_BROWSER__"   # edge-headless, or edge with -Visible (audience sees it crawl)
+      numberOfBrowsers: 2
+      maxDuration: __AJAX_MIN__
+
+  - type: passiveScan-wait
+    parameters:
+      maxDuration: __PWAIT_MIN__
+
+  - type: activeScan
+    name: "Active Scan (default policy)"
+    parameters:
+      context: "LUMEEGY"
+      user: "admin"
+      maxRuleDurationInMins: __RULE_MIN__
+      maxScanDurationInMins: __SCAN_MIN__
+
+  - type: passiveScan-wait
+    parameters:
+      maxDuration: __PWAIT_MIN__
+
+  - type: report
+    name: "Report"
+    parameters:
+      template: "risk-confidence-html"
+      reportDir: "__REPORT_DIR__"
+      reportFile: "__REPORT_NAME__"
+      reportTitle: "LUMEEGY ZAP scan (__PROFILE__)"
+    risks: [high, medium, low, info]
+    confidences: [high, medium, low, falsepositive]
